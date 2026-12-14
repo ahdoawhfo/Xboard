@@ -47,13 +47,28 @@ COPY .docker /
 ARG CACHEBUST=1
 ARG REPO_URL=https://github.com/cedar2025/Xboard
 ARG BRANCH_NAME=master
+ARG SOURCE_REV
+ARG APP_VERSION
 
-RUN echo "Attempting to clone branch: ${BRANCH_NAME} from ${REPO_URL} with CACHEBUST: ${CACHEBUST}" && \
+RUN set -eu; \
+    echo "Checking out ${SOURCE_REV:-$BRANCH_NAME} from ${REPO_URL} with CACHEBUST: ${CACHEBUST}"; \
     rm -rf ./* && \
     rm -rf .git && \
-    git config --global --add safe.directory /www && \
-    git clone --depth 1 --branch ${BRANCH_NAME} ${REPO_URL} . && \
-    git submodule update --init --recursive --force
+    git config --global --add safe.directory /www; \
+    if [ -n "${SOURCE_REV:-}" ]; then \
+        git init .; \
+        git remote add origin "$REPO_URL"; \
+        git fetch --depth 1 origin "$SOURCE_REV"; \
+        git checkout --detach FETCH_HEAD; \
+        test "$(git rev-parse HEAD)" = "$SOURCE_REV"; \
+    else \
+        git clone --depth 1 --branch "$BRANCH_NAME" "$REPO_URL" .; \
+    fi; \
+    git submodule update --init --recursive --force; \
+    if [ -n "${APP_VERSION:-}" ]; then \
+        sed -i "s/'version' => '.*'/'version' => '$APP_VERSION'/" config/app.php; \
+        php -l config/app.php; \
+    fi
 
 COPY .docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY .docker/caddy/Caddyfile /etc/caddy/Caddyfile
