@@ -5,6 +5,7 @@ namespace Tests\Feature\Server;
 use App\Http\Requests\Admin\ServerSave;
 use App\Models\Server;
 use App\Models\User;
+use App\Protocols\ClashMeta;
 use App\Services\ServerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -12,6 +13,38 @@ use Tests\TestCase;
 
 class NodeCompatibilityTest extends TestCase
 {
+    public function test_hysteria2_nodes_receive_native_udp_relay_mode(): void
+    {
+        $settings = [
+            'tls' => ['server_name' => 'node.example.org'],
+            'bandwidth' => ['up' => 100, 'down' => 100],
+            'obfs' => ['open' => false],
+        ];
+        $node = (new Server())->forceFill([
+            'type' => Server::TYPE_HYSTERIA,
+            'host' => 'node.example.org',
+            'server_port' => 25102,
+            'protocol_settings' => ['version' => 2] + $settings,
+        ]);
+        $this->assertSame('native', ServerService::buildNodeConfig($node)['udp_relay_mode']);
+
+        $node->protocol_settings = ['version' => 1] + $settings;
+        $this->assertArrayNotHasKey('udp_relay_mode', ServerService::buildNodeConfig($node));
+    }
+
+    public function test_clash_mieru_subscription_enables_udp(): void
+    {
+        $proxy = ClashMeta::buildMieru('example-password', [
+            'name' => 'Mieru',
+            'host' => 'node.example.org',
+            'port' => 25103,
+            'protocol_settings' => ['transport' => 'TCP'],
+        ]);
+
+        $this->assertSame('TCP', $proxy['transport']);
+        $this->assertTrue($proxy['udp']);
+    }
+
     public function test_mieru_accepts_a_blank_pattern_but_still_checks_non_null_values(): void
     {
         $request = ServerSave::create('/', 'POST', ['type' => 'mieru']);

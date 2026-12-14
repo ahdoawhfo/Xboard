@@ -695,7 +695,8 @@ class ClashMeta extends AbstractProtocol
             'port' => $server['port'],
             'username' => $password,
             'password' => $password,
-            'transport' => strtoupper(data_get($protocol_settings, 'transport', 'TCP'))
+            'transport' => strtoupper(data_get($protocol_settings, 'transport', 'TCP')),
+            'udp' => true,
         ];
 
         // 如果配置了端口范围

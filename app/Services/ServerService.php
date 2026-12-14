@@ -322,6 +322,7 @@ class ServerService
                 ...match ((int) $protocolSettings['version']) {
                         1 => ['obfs' => $protocolSettings['obfs']['password'] ?? null],
                         2 => [
+                            'udp_relay_mode' => 'native',
                             'obfs' => $protocolSettings['obfs']['open'] ? $protocolSettings['obfs']['type'] : null,
                             'obfs-password' => $protocolSettings['obfs']['password'] ?? null,
                         ],
