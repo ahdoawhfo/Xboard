@@ -107,6 +107,10 @@ class ServerService
                 'speed_limit',
                 'device_limit'
             ])
+            ->when($node->type === Server::TYPE_NAIVE, function ($query) {
+                // Naive uses the subscription UUID, never the panel login password.
+                $query->addSelect(['email', 'uuid as password']);
+            })
             ->get();
         return HookManager::filter('server.users.get', $users, $node);
     }

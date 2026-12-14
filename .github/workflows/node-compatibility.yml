@@ -1,0 +1,28 @@
+name: Node compatibility
+on:
+  push:
+    branches: [custom]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring, curl, pcntl, posix
+          coverage: none
+      - run: composer install --no-progress --no-interaction --no-scripts --no-plugins
+      - run: vendor/bin/phpunit --bootstrap vendor/autoload.php tests/Feature/Server/NodeCompatibilityTest.php
